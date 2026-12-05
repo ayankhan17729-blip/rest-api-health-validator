@@ -1,1 +1,146 @@
-<!-- init -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REST API Health &amp; JSON Validator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f4f6;
+      color: #1f2937;
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+    .header {
+      background: #1b365d;
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 8px;
+    }
+    .header p { color: #dbeafe; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    h2 { font-size: 1rem; color: #1b365d; }
+    textarea, input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .output {
+      background: #111827;
+      color: #e5e7eb;
+      padding: 14px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      min-height: 140px;
+    }
+    .status-bar { font-size: 0.88rem; font-weight: 700; color: #1b365d; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>REST API Deployment &amp; JSON Response Validator</h1>
+      <p>Interactive Front-End Client for Testing Endpoints, Status Codes, and JSON Payloads</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Health Check (GET /api/health)</h2>
+        <button type="button" onclick="callApi('GET', '/api/health')">Check API Health</button>
+      </div>
+
+      <div class="card">
+        <h2>2. Validate JSON Payload (POST)</h2>
+        <textarea id="validateBody" rows="6">{
+  "payload": {"task_id": "T-101", "winner": "A", "notes": "Accurate"},
+  "required_keys": ["task_id", "winner", "notes"]
+}</textarea>
+        <button type="button" onclick="sendText('POST', '/api/validate-json', 'validateBody')">Validate JSON</button>
+      </div>
+
+      <div class="card">
+        <h2>3. Audit HTTP Headers (POST)</h2>
+        <textarea id="headersBody" rows="6">{
+  "headers": {
+    "Content-Type": "application/json",
+    "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": "max-age=31536000"
+  }
+}</textarea>
+        <button type="button" onclick="sendText('POST', '/api/audit-headers', 'headersBody')">Audit Headers</button>
+      </div>
+
+      <div class="card">
+        <h2>4. Submit Annotation (POST)</h2>
+        <textarea id="annotationBody" rows="6">{
+  "task_id": "task-101",
+  "label": "factual_accurate",
+  "score": 5,
+  "notes": "Verified output matches rubric"
+}</textarea>
+        <div style="display:flex; gap:8px;">
+          <button type="button" onclick="sendText('POST', '/api/annotations', 'annotationBody')">Save</button>
+          <button type="button" style="background:#374151;" onclick="callApi('GET', '/api/annotations')">List All</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="statusBar" class="status-bar">Status: Ready</div>
+      <pre id="responseBox" class="output">Click any button above to inspect the live REST API response.</pre>
+    </div>
+  </div>
+
+  <script>
+    async function callApi(method, path, payloadObj = null) {
+      const start = performance.now();
+      const opts = { method, headers: {} };
+      if (payloadObj !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(payloadObj);
+      }
+      const res = await fetch(path, opts);
+      const elapsed = Math.round(performance.now() - start);
+      const data = await res.json();
+      document.getElementById("statusBar").textContent = `Status: HTTP ${res.status} (${elapsed} ms)`;
+      document.getElementById("responseBox").textContent = JSON.stringify(data, null, 2);
+    }
+
+    function sendText(method, path, textareaId) {
+      try {
+        const parsed = JSON.parse(document.getElementById(textareaId).value);
+        callApi(method, path, parsed);
+      } catch (err) {
+        document.getElementById("statusBar").textContent = "Status: Client JSON Parse Error";
+        document.getElementById("responseBox").textContent = String(err);
+      }
+    }
+  </script>
+</body>
+</html>
