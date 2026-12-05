@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: rest-api-health-validator
+    env: python
+    plan: free
+    buildCommand: ""
+    startCommand: python app.py
+    healthCheckPath: /api/health
